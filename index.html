@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Manuj Venus - Venus Art Gallery Teok</title>
+<script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js"></script>
+<script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-database.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;font-family:var(--font,'Arial')}
+:root{--font:'Arial';--bg:#0f0a1e;--card:#1e1440;--acc:#ff2e9a;--text:#fff}
+body{background:var(--bg);color:var(--text);padding:10px}
+body.light{--bg:#fff;--card:#f1f1f1;--text:#111}
+body.pink{--bg:#2b0018;--card:#4a0030;--acc:#ff69b4}
+.top{display:flex;justify-content:space-between;align-items:center;border:2px solid #fff;padding:8px 12px;border-radius:8px}
+.top b{font-size:18px}.top span{font-size:13px}
+.banner{border:2px solid #fff;margin:12px 0;height:170px;border-radius:10px;overflow:hidden;position:relative;background:#222}
+.banner img{width:100%;height:100%;object-fit:cover}
+.banner h1{position:absolute;bottom:10px;left:10px;text-shadow:0 2px 10px #000;font-size:22px}
+.banner p{position:absolute;top:8px;right:10px;background:var(--acc);padding:4px 10px;border-radius:20px;font-size:12px}
+.row{display:flex;gap:10px;margin:10px 0}
+.box{flex:1;border:2px solid #fff;min-height:160px;padding:12px;border-radius:8px;background:var(--card)}
+.box img{width:100%;height:110px;object-fit:cover;border-radius:8px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0}
+.btn{border:2px solid #fff;padding:12px;text-align:center;border-radius:8px;background:var(--card);cursor:pointer;font-weight:bold}
+.btn.active{background:var(--acc)}
+.gallery{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0}
+.card{background:var(--card);border-radius:10px;overflow:hidden;padding-bottom:8px}
+.card img{width:100%;height:140px;object-fit:cover}
+.card p{padding:6px 8px;font-size:13px}
+.card button{margin:2px 4px;padding:5px 8px;border-radius:6px;border:none;cursor:pointer}
+.footer{border:2px solid #fff;padding:12px;text-align:center;border-radius:8px;margin-top:12px}
+.adminBtn{border:2px solid #fff;padding:10px 20px;margin:10px auto;display:block;background:#333;color:#fff;border-radius:8px;cursor:pointer}
+input,textarea,select{width:100%;padding:10px;margin:6px 0;border-radius:8px;border:1px solid #aaa;background:#fff;color:#000}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.85);display:none;align-items:center;justify-content:center;padding:15px;z-index:99}
+.modal>div{background:#fff;color:#000;width:100%;max-width:480px;max-height:90vh;overflow:auto;padding:16px;border-radius:12px}
+.adminPanel{background:#fff;color:#000;padding:14px;border-radius:12px;margin:12px 0;display:none}
+.adminPanel h3{margin:10px 0 4px;color:#7c3aed}
+label{font-size:13px;font-weight:bold}
+.story{background:var(--card);padding:12px;border-radius:10px;margin:8px 0}
+.hidden{display:none}
+</style></head>
+<body>
+
+<div class="top"><b>HOME</b><span>Contact - <span id="tContact">9101578780</span></span></div>
+<div class="banner" onclick="nextBanner()"><img id="bannerImg" src="https://picsum.photos/800/300?1"><h1 id="tTitle">VENUS ART GALLERY TEOK<br><span style="font-size:16px" id="tSub">Banner Slideshow</span></h1><p>Click for Next ➜</p></div>
+<div class="row"><div class="box"><h3>Text Story</h3><div id="storyList"></div></div><div class="box"><h3>Photo</h3><img id="sidePhoto" src="https://picsum.photos/400/300?2"><p id="tSideText">Manuj Venus - Teok Photographer</p></div></div>
+<div class="grid">
+<div class="btn active" onclick="showSec('gallery',this)">Photo Gallery</div>
+<div class="btn" onclick="showSec('folders',this)">File Folder</div>
+<div class="btn" onclick="showSec('links',this)">Web Link</div>
+<div class="btn" onclick="showSec('blog',this)">Blog</div>
+<div class="btn" onclick="showSec('portfolio',this)">Portfolio</div>
+<div class="btn" onclick="showSec('story',this)">STORY</div>
+</div>
+<div id="sec-gallery"><div style="display:flex;gap:8px"><select id="folderFilter" onchange="render()"><option value="All">All Folders</option></select><input id="search" placeholder="Search photo..." oninput="render()"></div><div class="gallery" id="gallery"></div></div>
+<div id="sec-folders" class="hidden"><h3>Folders</h3><div id="folderList"></div></div>
+<div id="sec-links" class="hidden"><div id="linkList"></div></div>
+<div id="sec-blog" class="hidden"><div id="blogList"></div></div>
+<div id="sec-portfolio" class="hidden"><p>Best works of Manuj Venus - Wedding, Portrait, Nature, Event.</p><div class="gallery" id="portGallery"></div></div>
+<div id="sec-story" class="hidden"><div id="storyFull"></div></div>
+<div class="footer">Footer<br>Copyright - <span id="tFooter">Manuj venus</span></div>
+<button class="adminBtn" onclick="openAdminLogin()">Admin</button>
+<div style="text-align:center;font-size:12px" id="cloudStatus">☁️ Connecting to Cloud...</div>
+
+<div class="modal" id="loginModal"><div><h2>Admin Login</h2><label>Admin Name</label><input id="aName" placeholder="Manuj venus"><label>Password</label><input id="aPass" type="password" placeholder="••••"><button onclick="togglePass()" style="padding:6px">👁️ Show / Hide</button><button onclick="doLogin()" style="background:#ff2e9a;color:#fff;border:none;padding:12px;width:100%;border-radius:8px;margin-top:8px">Open Admin Panel</button><button onclick="closeLogin()" style="width:100%;padding:10px;margin-top:6px">Close</button><p id="loginErr" style="color:red"></p></div></div>
+
+<div class="adminPanel" id="adminPanel">
+<h2>Welcome Admin - Manuj Venus 🔥</h2><button onclick="logout()" style="background:red;color:#fff;padding:8px 14px;border:none;border-radius:8px">Logout</button>
+<h3>🎨 Theme & Font</h3><select onchange="setTheme(this.value)"><option value="">Dark Purple</option><option value="light">Light</option><option value="pink">Pink</option></select><select onchange="setFont(this.value)"><option>Arial</option><option>Georgia</option><option>Verdana</option><option>Impact</option></select>
+<h3>✏️ All Text Edit</h3><input id="eTitle" value="VENUS ART GALLERY TEOK"><input id="eSub" value="Banner Slideshow"><input id="eContact" value="9101578780"><input id="eFooter" value="Manuj venus"><input id="eSide" value="Manuj Venus - Teok Photographer"><button onclick="saveTexts()">Save All Text</button>
+<h3>📁 Create Folder - Unlimited</h3><input id="newFolder" placeholder="New Folder Name"><button onclick="addFolder()">Create Folder</button><div id="adminFolders"></div>
+<h3>📸 Photo Upload - Unlimited</h3><select id="upFolder"></select><input id="upTitle" placeholder="Photo Title"><input type="file" id="upFile" accept="image/*"><button onclick="uploadPhoto()">Upload Photo</button><p style="font-size:12px">Photo ডাঙৰ হলে অলপ সময় লব, ৰোৱা।</p>
+<h3>📝 Story / Blog লিখা</h3><input id="storyTitle" placeholder="Story Title"><textarea id="storyText" placeholder="Story লিখা..."></textarea><button onclick="addStory()">Add Story</button><div id="adminStories"></div>
+<h3>🔗 Web Link Add</h3><input id="linkTitle" placeholder="Link Name"><input id="linkUrl" placeholder="https://..."><button onclick="addLink()">Add Link</button>
+<h3>🖼️ All Photos - Delete / Edit</h3><div id="adminPhotos"></div>
+</div>
+
+<script>
+// ========== 🔥 FIREBASE CONFIG - ইয়াত তোমাৰ Key বহুওৱা ==========
+const firebaseConfig = {
+  apiKey: "PASTE_YOUR_APIKEY_HERE",
+  authDomain: "manuj-venus.firebaseapp.com",
+  databaseURL: "https://manuj-venus-default-rtdb.firebaseio.com",
+  projectId: "manuj-venus",
+  storageBucket: "manuj-venus.appspot.com",
+  messagingSenderId: "PASTE_HERE",
+  appId: "PASTE_HERE"
+};
+firebase.initializeApp(firebaseConfig);
+let dbRef = firebase.database().ref('manujDB');
+
+let DB={folders:['Wedding','Portrait','Nature'],photos:[{id:1,f:'Wedding',t:'Beautiful Wedding',img:'https://picsum.photos/400/300?10'},{id:2,f:'Portrait',t:'Portrait Shot',img:'https://picsum.photos/400/300?11'}],stories:[{t:'My First Story',x:'Teok ৰ পৰা মই Manuj Venus... Photography মোৰ সপোন।'}],links:[{t:'Instagram',u:'https://instagram.com'}],texts:{title:'VENUS ART GALLERY TEOK',sub:'Banner Slideshow',contact:'9101578780',footer:'Manuj venus',side:'Manuj Venus - Teok Photographer'},banner:0};
+let banners=['https://picsum.photos/800/300?1','https://picsum.photos/800/300?5','https://picsum.photos/800/300?6'];
+
+dbRef.on('value', snap=>{ if(snap.val()) DB=snap.val(); document.getElementById('cloudStatus').innerText='☁️ Cloud Connected - সকলো Mobile ত দেখিব ✅'; render(); });
+function save(){ dbRef.set(DB); render(); }
+
+function showSec(id,el){['gallery','folders','links','blog','portfolio','story'].forEach(s=>document.getElementById('sec-'+s).classList.add('hidden'));document.getElementById('sec-'+id).classList.remove('hidden');document.querySelectorAll('.btn').forEach(b=>b.classList.remove('active'));if(el)el.classList.add('active');render()}
+function render(){
+document.getElementById('tTitle').innerHTML=DB.texts.title;document.getElementById('tSub').innerText=DB.texts.sub;document.getElementById('tContact').innerText=DB.texts.contact;document.getElementById('tFooter').innerText=DB.texts.footer;document.getElementById('tSideText').innerText=DB.texts.side;
+let f=document.getElementById('folderFilter');f.innerHTML='<option value="All">All Folders</option>'+DB.folders.map(x=>`<option>${x}</option>`).join('');
+let up=document.getElementById('upFolder');if(up)up.innerHTML=DB.folders.map(x=>`<option>${x}</option>`).join('');
+let s=(document.getElementById('search')?.value||'').toLowerCase(),sel=f.value;
+let list=(DB.photos||[]).filter(p=>(sel=='All'||p.f==sel)&&p.t.toLowerCase().includes(s));
+document.getElementById('gallery').innerHTML=list.map(p=>`<div class="card"><img src="${p.img}"><p><b>${p.t}</b><br>${p.f}</p><button onclick="like(this)">❤️ Like</button><button onclick="download('${p.img}')">⬇ Download</button><button onclick="comment(this)">💬 Comment</button></div>`).join('')||'<p>No Photo</p>';
+document.getElementById('portGallery').innerHTML=document.getElementById('gallery').innerHTML;
+document.getElementById('folderList').innerHTML=DB.folders.map(x=>`<div class="story"><b>📁 ${x}</b> - ${(DB.photos||[]).filter(p=>p.f==x).length} Photos <button onclick="openFolder('${x}')">Open</button></div>`).join('');
+document.getElementById('storyList').innerHTML=(DB.stories||[]).slice(0,2).map(s=>`<div><b>${s.t}</b><p>${s.x.slice(0,80)}...</p></div>`).join('');
+document.getElementById('storyFull').innerHTML=(DB.stories||[]).map(s=>`<div class="story"><h3>${s.t}</h3><p>${s.x}</p></div>`).join('');
+document.getElementById('blogList').innerHTML=document.getElementById('storyFull').innerHTML;
+document.getElementById('linkList').innerHTML=(DB.links||[]).map(l=>`<a href="${l.u}" target="_blank" style="display:block;background:#1e1440;color:#fff;padding:12px;margin:6px 0;border-radius:8px;text-decoration:none">🔗 ${l.t} ➜</a>`).join('');
+if(document.getElementById('adminPanel').style.display=='block'){document.getElementById('adminFolders').innerHTML=DB.folders.map((x,i)=>`<p>${x} <button onclick="delFolder(${i})">Delete</button></p>`).join('');document.getElementById('adminPhotos').innerHTML=(DB.photos||[]).map((p,i)=>`<p>${p.t} (${p.f}) <button onclick="delPhoto(${i})">Delete</button> <button onclick="editPhoto(${i})">Edit</button></p>`).join('');document.getElementById('adminStories').innerHTML=(DB.stories||[]).map((s,i)=>`<p>${s.t} <button onclick="delStory(${i})">Delete</button></p>`).join('')}
+}
+function openFolder(x){showSec('gallery');document.getElementById('folderFilter').value=x;render()}
+function like(b){b.innerText='❤️ Liked!'}
+function download(u){let a=document.createElement('a');a.href=u;a.download='manuj.jpg';a.click()}
+function comment(b){let c=prompt('Comment লিখা:');if(c)alert('Comment Saved: '+c)}
+function nextBanner(){DB.banner=(DB.banner+1)%banners.length;document.getElementById('bannerImg').src=banners[DB.banner]}
+function openAdminLogin(){document.getElementById('loginModal').style.display='flex'}
+function closeLogin(){document.getElementById('loginModal').style.display='none'}
+function togglePass(){let p=document.getElementById('aPass');p.type=p.type=='password'?'text':'password'}
+function doLogin(){let n=document.getElementById('aName').value.trim().toLowerCase(),p=document.getElementById('aPass').value.trim();if((n=='manuj venus'||n=='manuj')&&p=='4321'){closeLogin();document.getElementById('adminPanel').style.display='block';window.scrollTo(0,document.body.scrollHeight);render();alert('Welcome Admin Manuj!')}else{document.getElementById('loginErr').innerText='Wrong Name / Password!'}}
+function logout(){document.getElementById('adminPanel').style.display='none'}
+function setTheme(v){document.body.className=v}
+function setFont(v){document.body.style.setProperty('--font',v)}
+function saveTexts(){DB.texts={title:document.getElementById('eTitle').value,sub:document.getElementById('eSub').value,contact:document.getElementById('eContact').value,footer:document.getElementById('eFooter').value,side:document.getElementById('eSide').value};save();alert('Text Saved to Cloud!')}
+function addFolder(){let v=document.getElementById('newFolder').value.trim();if(!v)return alert('Folder Name দিয়া');DB.folders.push(v);document.getElementById('newFolder').value='';save();alert('Folder Created!')}
+function delFolder(i){if(confirm('Delete Folder?')){DB.folders.splice(i,1);save()}}
+function uploadPhoto(){let file=document.getElementById('upFile').files[0];if(!file)return alert('Photo Select কৰা');let r=new FileReader();r.onload=e=>{DB.photos.push({id:Date.now(),f:document.getElementById('upFolder').value,t:document.getElementById('upTitle').value||'Manuj Photo',img:e.target.result});save();alert('Photo Uploaded to Cloud!')};r.readAsDataURL(file)}
+function delPhoto(i){if(confirm('Delete Photo?')){DB.photos.splice(i,1);save()}}
+function editPhoto(i){let t=prompt('New Title',DB.photos[i].t);if(t){DB.photos[i].t=t;save()}}
+function addStory(){let t=document.getElementById('storyTitle').value,x=document.getElementById('storyText').value;if(!t||!x)return alert('Title + Story লিখা');DB.stories.push({t,x});save();alert('Story Added to Cloud!')}
+function delStory(i){DB.stories.splice(i,1);save()}
+function addLink(){let t=document.getElementById('linkTitle').value,u=document.getElementById('linkUrl').value;if(!t||!u)return;DB.links.push({t,u});save();alert('Link Added!')}
+render();
+</script></body></html>
